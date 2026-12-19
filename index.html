@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Симулятор YouTube-блогера по Fortnite</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Roboto',Arial,sans-serif}
+body{background:#181818;color:#fff;overflow:hidden;height:100vh}
+.tabs{display:flex;background:#202020;padding:8px 12px 0;gap:4px;border-bottom:1px solid #333}
+.tab{padding:8px 18px;border-radius:8px 8px 0 0;background:#2a2a2a;cursor:pointer;font-size:13px;color:#aaa;user-select:none;border:1px solid #333;border-bottom:none}
+.tab.active{background:#0f0f0f;color:#fff;font-weight:600}
+#app{height:calc(100vh - 45px);overflow-y:auto;background:#0f0f0f}
+.site{display:none;min-height:100%}
+.site.active{display:block}
+.yt-header{display:flex;align-items:center;gap:16px;padding:10px 24px;background:#0f0f0f;border-bottom:1px solid #222;position:sticky;top:0;z-index:50}
+.yt-logo{display:flex;align-items:center;gap:4px;font-weight:700;font-size:18px;letter-spacing:-1px}
+.yt-logo .play{background:#f00;color:#fff;border-radius:6px;padding:2px 8px;font-size:14px}
+.search{flex:1;max-width:500px;display:flex}
+.search input{flex:1;background:#121212;border:1px solid #333;border-radius:20px 0 0 20px;padding:8px 16px;color:#fff;outline:none;font-size:14px}
+.search button{background:#222;border:1px solid #333;border-left:none;border-radius:0 20px 20px 0;padding:0 20px;color:#aaa;cursor:pointer}
+.hbtn{background:#222;border:1px solid #333;color:#fff;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13px;white-space:nowrap}
+.hbtn:hover{background:#333}
+.hbtn.green{background:#1a5f3c;border-color:#1a5f3c}
+.avatar{width:34px;height:34px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border:2px solid #444}
+.yt-body{display:flex}
+.side{width:200px;padding:12px 8px;border-right:1px solid #222;flex-shrink:0;min-height:calc(100vh - 120px)}
+.side-item{padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:#ccc;display:flex;gap:10px;align-items:center}
+.side-item:hover{background:#222}
+.side-item.active{background:#272727;color:#fff;font-weight:600}
+.main{flex:1;padding:16px 24px;max-width:100%}
+.banner{height:140px;border-radius:14px;background:linear-gradient(120deg,#1b2838,#3a1c71,#d76d77,#ffaf7b);display:flex;align-items:flex-end;padding:18px;position:relative;margin-bottom:10px}
+.banner .info{display:flex;align-items:center;gap:16px;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:12px;backdrop-filter:blur(4px)}
+.big-avatar{width:72px;height:72px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:36px;border:3px solid #fff}
+.ch-name{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px}
+.verified{color:#3ea6ff;font-size:16px}
+.ch-sub{color:#aaa;font-size:13px}
+.chnav{display:flex;gap:4px;border-bottom:1px solid #222;margin-bottom:16px}
+.chnav div{padding:10px 18px;cursor:pointer;color:#aaa;font-size:14px;border-bottom:2px solid transparent}
+.chnav div.active{color:#fff;border-bottom-color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.card{cursor:pointer}
+.thumb{aspect-ratio:16/9;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:42px;position:relative;overflow:hidden}
+.thumb .dur{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.8);padding:1px 6px;border-radius:4px;font-size:11px}
+.thumb .live{position:absolute;top:6px;left:6px;background:#f00;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.card h4{font-size:14px;margin:8px 0 4px;line-height:1.3;font-weight:600}
+.card .meta{font-size:12px;color:#aaa}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:#1c1c1c;border:1px solid #2a2a2a;border-radius:12px;padding:16px}
+.kpi .v{font-size:26px;font-weight:700;color:#3ea6ff}
+.kpi .l{font-size:12px;color:#aaa;margin-top:4px}
+.canvas-wrap{background:#1c1c1c;border:1px solid #2a2a2a;border-radius:12px;padding:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal h3{margin-bottom:14px;font-size:18px}
+.modal label{display:block;font-size:12px;color:#aaa;margin:10px 0 4px}
+.modal input,.modal select,.modal textarea{width:100%;background:#121212;border:1px solid #333;color:#fff;padding:9px 12px;border-radius:8px;font-size:14px;outline:none}
+.modal textarea{resize:vertical;min-height:60px}
+.modal .row{display:flex;gap:10px}
+.modal .row>div{flex:1}
+.mbtn{width:100%;margin-top:16px;padding:11px;border:none;border-radius:8px;background:#3ea6ff;color:#0f0f0f;font-weight:700;cursor:pointer;font-size:14px}
+.mbtn:hover{background:#5fb8ff}
+.mbtn.sec{background:#333;color:#fff;margin-top:8px}
+.watch{max-width:900px;margin:0 auto}
+.player{aspect-ratio:16/9;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;margin-bottom:12px}
+.player .ctrl{position:absolute;bottom:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center}
+.watch h2{font-size:20px;margin:6px 0}
+.watch .stats{display:flex;gap:14px;color:#aaa;font-size:13px;align-items:center;flex-wrap:wrap}
+.wbtn{background:#222;border:1px solid #333;color:#fff;padding:7px 14px;border-radius:18px;cursor:pointer;font-size:13px}
+.wbtn:hover{background:#333}
+.wbtn.liked{background:#3ea6ff;color:#0f0f0f;border-color:#3ea6ff}
+.comment{display:flex;gap:10px;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #222}
+.c-av{width:36px;height:36px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.c-body{flex:1}
+.c-body .name{font-size:12px;color:#aaa;margin-bottom:2px}
+.c-body .text{font-size:14px}
+.c-reply{margin-left:46px;margin-top:8px;background:#1a1a1a;padding:8px 12px;border-radius:8px;font-size:13px;border-left:2px solid #3ea6ff}
+.reply-box{display:flex;gap:8px;margin-top:6px}
+.reply-box input{flex:1;background:#121212;border:1px solid #333;color:#fff;padding:7px 10px;border-radius:8px;font-size:13px}
+.reply-box button{background:#3ea6ff;border:none;color:#0f0f0f;border-radius:8px;padding:0 14px;cursor:pointer;font-weight:700}
+.amazon-header{background:#131921;padding:10px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50}
+.amazon-header .logo{font-size:20px;font-weight:700;color:#fff}
+.amazon-header .logo span{color:#febd69}
+.amazon-header .search{flex:1;max-width:600px}
+.amazon-header .search input{border-radius:6px 0 0 6px;background:#fff;color:#000;border:none}
+.amazon-header .search button{background:#febd69;color:#131921;border:none;border-radius:0 6px 6px 0;font-weight:700}
+.amaz-body{padding:18px 24px;background:#eaeded;min-height:calc(100vh - 140px);color:#0f1111}
+.amaz-body h2{color:#0f1111;margin-bottom:14px}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.prod{background:#fff;border-radius:10px;padding:14px;display:flex;flex-direction:column;color:#0f1111;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.prod .picon{height:100px;background:#f3f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:46px;margin-bottom:10px}
+.prod h4{font-size:14px;margin-bottom:4px;line-height:1.3}
+.prod .stars{color:#f59e0b;font-size:13px}
+.prod .price{font-size:18px;font-weight:700;margin:8px 0;color:#b12704}
+.prod .prime{background:#00a8e1;color:#fff;font-size:10px;padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:8px;font-weight:700;width:max-content}
+.prod button{background:#febd69;border:none;border-radius:20px;padding:9px;font-weight:700;cursor:pointer;color:#131921;margin-top:auto}
+.prod button:hover{background:#f3a847}
+.prod button.owned{background:#067d62;color:#fff}
+.locker-body{padding:18px 24px;background:#141414;min-height:calc(100vh - 140px)}
+.locker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.skin-card{background:#1e1e1e;border:1px solid #2a2a2a;border-radius:12px;padding:14px;text-align:center}
+.skin-card .sicon{font-size:48px;margin-bottom:8px}
+.skin-card h4{font-size:14px;margin-bottom:4px}
+.skin-card .desc{font-size:12px;color:#aaa;margin-bottom:10px}
+.skin-card .ctr{color:#3ea6ff;font-size:13px;font-weight:700;margin-bottom:10px}
+.skin-card button{background:#3ea6ff;border:none;color:#0f0f0f;padding:8px 16px;border-radius:20px;font-weight:700;cursor:pointer;width:100%}
+.skin-card button.owned{background:#2d6a4f;color:#fff}
+.live-box{background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:16px;margin-bottom:14px}
+.live-chat{height:220px;overflow-y:auto;background:#121212;border-radius:8px;padding:10px;font-size:13px;margin:10px 0}
+.chat-msg{margin-bottom:6px;animation:fadeIn .3s}
+.chat-msg .u{color:#3ea6ff;font-weight:600}
+.chat-msg .d{color:#fbbf24;font-weight:700}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.live-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.live-actions button{background:#f00;border:none;color:#fff;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+.live-actions button:hover{background:#d00}
+.leaderboard{background:#1c1c1c;border:1px solid #333;border-radius:12px;overflow:hidden}
+.lb-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #222}
+.lb-row:last-child{border-bottom:none}
+.lb-row.me{background:#1a3a5c;border-left:3px solid #3ea6ff}
+.lb-rank{width:28px;font-weight:700;font-size:16px;color:#aaa}
+.lb-rank.top{color:#fbbf24}
+.lb-name{flex:1;font-size:14px}
+.lb-subs{font-size:13px;color:#aaa}
+.collab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.collab-card{background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:16px;text-align:center}
+.collab-card .cicon{font-size:44px;margin-bottom:8px}
+.collab-card h4{font-size:15px;margin-bottom:4px}
+.collab-card .csub{font-size:12px;color:#aaa;margin-bottom:10px}
+.collab-card button{background:#3ea6ff;border:none;color:#0f0f0f;padding:8px 16px;border-radius:20px;font-weight:700;cursor:pointer;width:100%}
+.collab-card button:disabled{background:#333;color:#666;cursor:not-allowed}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;z-index:500;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.vbucks{background:#1a5f3c;padding:6px 14px;border-radius:20px;font-weight:700;font-size:13px;color:#7dffb0;white-space:nowrap}
+@media(max-width:700px){.side{display:none}.yt-header{padding:8px 10px;gap:8px}.search{display:none}.main{padding:10px}}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" data-site="yt">▶ YouTube</div>
+  <div class="tab" data-site="studio">📊 YouTube Studio</div>
+  <div class="tab" data-site="amazon">📦 Amazon.com</div>
+  <div class="tab" data-site="locker">🎮 FN Locker Shop</div>
+</div>
+<div id="app">
+
+  <!-- YOUTUBE -->
+  <div class="site active" id="site-yt">
+    <div class="yt-header">
+      <div class="yt-logo"><span class="play">▶</span> YouTube</div>
+      <div class="search"><input placeholder="Поиск" id="ytSearch"><button>🔍</button></div>
+      <button class="hbtn green" id="btnCreate">+ Создать</button>
+      <button class="hbtn" id="btnSleep">😴 Сон (+50⚡)</button>
+      <div class="vbucks" id="vbucksTop">💎 0 V-Bucks</div>
+      <div class="avatar" id="avatarBtn">😎</div>
+    </div>
+    <div class="yt-body">
+      <div class="side">
+        <div class="side-item active" data-view="home">🏠 Главная</div>
+        <div class="side-item" data-view="videos">📹 Видео</div>
+        <div class="side-item" data-view="shorts">⚡ Shorts</div>
+        <div class="side-item" data-view="live">🔴 Трансляции</div>
+        <div class="side-item" data-view="collab">🤝 Коллаборации</div>
+        <div class="side-item" data-view="sponsor">💼 Спонсорские контракты</div>
+        <div class="side-item" data-view="trending">🔥 В тренде</div>
+      </div>
+      <div class="main" id="ytMain"></div>
+    </div>
+  </div>
+
+  <!-- STUDIO -->
+  <div class="site" id="site-studio">
+    <div class="yt-header">
+      <div class="yt-logo"><span class="play">📊</span> Studio</div>
+      <div class="vbucks" id="vbucksStudio">💎 0 V-Bucks</div>
+    </div>
+    <div class="main" id="studioMain" style="max-width:1100px;margin:0 auto"></div>
+  </div>
+
+  <!-- AMAZON -->
+  <div class="site" id="site-amazon">
+    <div class="amazon-header">
+      <div class="logo">amazon<span>.com</span></div>
+      <div class="search"><input placeholder="Поиск на Amazon"><button>🔍</button></div>
+      <div class="vbucks" id="vbucksAmazon">💎 0 V-Bucks</div>
+    </div>
+    <div class="amaz-body" id="amazonMain"></div>
+  </div>
+
+  <!-- LOCKER -->
+  <div class="site" id="site-locker">
+    <div class="yt-header">
+      <div class="yt-logo"><span class="play">🎮</span> FN Locker Shop</div>
+      <div class="vbucks" id="vbucksLocker">💎 0 V-Bucks</div>
+    </div>
+    <div class="locker-body" id="lockerMain"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= STATE ================= */
+const state = {
+  channel: { name: 'FortnitePro', avatar: '😎', subs: 1200, views: 45000, likes: 3200, vbucks: 500, energy: 100, totalViews: 45000 },
+  videos: [],
+  shorts: [],
+  lives: [],
+  skins: [
+    { id: 'siren', name: 'Сирена Нуар + Ледоруб', icon: '🖤', desc: 'Тёмный стиль, +CTR', ctr: 1.15, price: 800, owned: false },
+    { id: 'clix', name: 'Clix + Бэкпак FNCS', icon: '⚡', desc: 'Киберспортивный вайб', ctr: 1.25, price: 1200, owned: false },
+    { id: 'mrsavage', name: 'MrSavage + Айрон', icon: '🦁', desc: 'Про-скин', ctr: 1.2, price: 1000, owned: false },
+    { id: 'agent', name: 'Двойной агент Молчанка', icon: '🕵️', desc: 'Секретный агент', ctr: 1.1, price: 600, owned: false },
+    { id: 'kasane', name: 'Касанэ Тето', icon: '🌸', desc: 'Аниме-стиль', ctr: 1.18, price: 900, owned: false },
+    { id: 'aspen', name: 'Осина + Деревяшка из StW', icon: '🪵', desc: 'Ретро-скин', ctr: 1.12, price: 700, owned: false }
+  ],
+  upgrades: [
+    { id: 'mic', name: 'Микрофон Blue Yeti', icon: '🎤', price: 300, desc: '+10% к просмотрам', owned: false },
+    { id: 'capture', name: 'Карта захвата для PS4', icon: '📹', price: 500, desc: '+15% к просмотрам', owned: false },
+    { id: 'monitor', name: 'Монитор 240Hz', icon: '🖥️', price: 700, desc: '+10% к CTR', owned: false },
+    { id: 'editor', name: 'Монтажёр', icon: '✂️', price: 1000, desc: '+20% к доходам', owned: false },
+    { id: 'pc', name: 'ПК 360 FPS', icon: '🖲️', price: 1500, desc: '+25% к просмотрам', owned: false },
+    { id: 'author', name: 'Код Автора', icon: '🏷️', price: 800, desc: '+30% к V-Bucks с видео', owned: false }
+  ],
+  trend: '',
+  live: null,
+  leaderboard: [
+    { name: 'MrSavage', subs: 850000 },
+    { name: 'Clix', subs: 720000 },
+    { name: 'Ninja', subs: 610000 },
+    { name: 'Rubius', subs: 540000 },
+    { name: 'FortnitePro', subs: 0 },
+    { name: 'SypherPK', subs: 430000 },
+    { name: 'Timofey', subs: 380000 },
+    { name: 'EugenBro', subs: 320000 },
+    { name: 'T2x2', subs: 290000 },
+    { name: 'Buster', subs: 250000 }
+  ],
+  commentsPool: [
+    'Крутой ролик! 🔥', 'Когда следующий стрим?', 'Скин просто топ!', 'Изи катка!', 'Лайк за контент!',
+    'Подписка!', 'Сделай гайд по стройке!', 'Ты лучший!', 'Это было эпично!', 'Клатч 1v3 шикарен!',
+    'Где скачать?', 'Первая игра?', 'Монтаж огонь!', 'Продолжай в том же духе!', 'Когда коллаб с Clix?'
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const fmt = n => { if (n >= 1000000) return (n/1000000).toFixed(1) + 'M'; if (n >= 1000) return (n/1000).toFixed(1) + 'K'; return Math.floor(n).toString(); };
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const randFloat = (a,b) => a + Math.random()*(b-a);
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function updateVBucks() {
+  ['vbucksTop','vbucksStudio','vbucksAmazon','vbucksLocker'].forEach(id => { const el = $(id); if (el) el.textContent = '💎 ' + fmt(state.channel.vbucks) + ' V-Bucks'; });
+}
+function updateAvatar() { $('avatarBtn').textContent = state.channel.avatar; }
+
+/* ================= TABS ================= */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.site').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    $('site-' + tab.dataset.site).classList.add('active');
+    if (tab.dataset.site === 'studio') renderStudio();
+    if (tab.dataset.site === 'amazon') renderAmazon();
+    if (tab.dataset.site === 'locker') renderLocker();
+  });
+});
+
+/* ================= YOUTUBE NAV ================= */
+let currentView = 'home';
+document.querySelectorAll('.side-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.side-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    currentView = item.dataset.view;
+    renderYT();
+  });
+});
+
+function renderYT() {
+  const main = $('ytMain');
+  const ch = state.channel;
+  const header = `
+    <div class="banner">
+      <div class="info">
+        <div class="big-avatar">${ch.avatar}</div>
+        <div>
+          <div class="ch-name">${ch.name} ${ch.subs >= 100000 ? '<span class="verified">✔</span>' : ''}</div>
+          <div class="ch-sub">${fmt(ch.subs)} подписчиков • ${fmt(ch.views)} просмотров</div>
+        </div>
+      </div>
+    </div>
+    <div class="chnav">
+      <div class="${currentView==='home'?'active':''}" data-v="home">Главная</div>
+      <div class="${currentView==='videos'?'active':''}" data-v="videos">Видео</div>
+      <div class="${currentView==='shorts'?'active':''}" data-v="shorts">Shorts</div>
+      <div class="${currentView==='live'?'active':''}" data-v="live">Трансляции</div>
+    </div>`;
+
+  let body = '';
+  if (currentView === 'home') {
+    const all = [...state.videos, ...state.shorts].sort((a,b) => b.date - a.date);
+    body = `<h3 style="margin-bottom:12px;font-size:16px">Последние видео</h3><div class="grid">${all.length ? all.map(videoCard).join('') : '<p style="color:#666">Пока нет видео. Нажмите «+ Создать»!</p>'}</div>`;
+  } else if (currentView === 'videos') {
+    body = `<div class="grid">${state.videos.length ? state.videos.map(videoCard).join('') : '<p style="color:#666">Нет видео</p>'}</div>`;
+  } else if (currentView === 'shorts') {
+    body = `<div class="grid">${state.shorts.length ? state.shorts.map(videoCard).join('') : '<p style="color:#666">Нет Shorts</p>'}</div>`;
+  } else if (currentView === 'live') {
+    body = renderLiveSection();
+  } else if (currentView === 'collab') {
+    body = renderCollabSection();
+  } else if (currentView === 'sponsor') {
+    body = renderSponsorSection();
+  } else if (currentView === 'trending') {
+    body = renderTrendingSection();
+  }
+  main.innerHTML = header + body;
+  main.querySelectorAll('.chnav div').forEach(d => d.addEventListener('click', () => { currentView = d.dataset.v; renderYT(); }));
+  main.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => openWatch(c.dataset.id)));
+  if (currentView === 'live') bindLiveSection();
+  if (currentView === 'collab') bindCollab();
+  if (currentView === 'sponsor') bindSponsor();
+  if (currentView === 'trending') updateLeaderboard();
+}
+
+function videoCard(v) {
+  return `<div class="card" data-id="${v.id}">
+    <div class="thumb" style="background:${v.thumbBg}">${v.thumbIcon}${v.isLive ? '<span class="live">LIVE</span>' : `<span class="dur">${v.dur}</span>`}</div>
+    <h4>${v.title}</h4>
+    <div class="meta">${fmt(v.views)} просмотров • ${v.dateStr}</div>
+  </div>`;
+}
+
+/* ================= CREATE MODAL ================= */
+$('btnCreate').addEventListener('click', () => {
+  const ownedSkins = state.skins.filter(s => s.owned);
+  const modal = $('modalContent');
+  modal.innerHTML = `
+    <h3>🎬 Создать контент</h3>
+    <label>Заголовок</label>
+    <input id="mTitle" placeholder="ЭПИЧНЫЙ КЛАТЧ 1v3?! НЕВЕРОЯТНО!!!" maxlength="80">
+    <div class="row">
+      <div><label>Формат</label><select id="mFormat"><option value="video">Видео 16:9</option><option value="short">Shorts</option><option value="live">Live-трансляция</option></select></div>
+      <div><label>Скин</label><select id="mSkin"><option value="">Без скина</option>${ownedSkins.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('')}</select></div>
+    </div>
+    <div><label>Стиль превью</label><select id="mThumb">
+      <option value="🔥">🔥 Огненное</option><option value="😱">😱 Шоковое</option><option value="💀">💀 Хардкор</option>
+      <option value="🎯">🎯 Точное</option><option value="🤯">🤯 Безумное</option><option value="⚡">⚡ Энергичное</option>
+    </select></div>
+    <div><label>Тренд дня: ${state.trend || 'не задан'} (попадание даёт бонус CTR)</label></div>
+    <button class="mbtn" id="mSubmit">Опубликовать</button>
+    <button class="mbtn sec" id="mCancel">Отмена</button>`;
+  $('modalBg').classList.add('show');
+  $('mCancel').addEventListener('click', () => $('modalBg').classList.remove('show'));
+  $('mSubmit').addEventListener('click', publishContent);
+});
+
+function publishContent() {
+  const title = $('mTitle').value.trim() || 'Новое видео';
+  const format = $('mFormat').value;
+  const skinId = $('mSkin').value;
+  const thumbIcon = $('mThumb').value;
+  if (state.channel.energy < 10) { toast('⚡ Мало энергии! Поспите.'); return; }
+  state.channel.energy -= 10;
+
+  const skin = state.skins.find(s => s.id === skinId);
+  const hasCaps = /[A-ZА-Я]{2,}/.test(title);
+  const hasPunct = /[?!]/.test(title);
+  let ctr = 0.08;
+  if (hasCaps) ctr += 0.04;
+  if (hasPunct) ctr += 0.03;
+  if (skin) ctr *= skin.ctr;
+  if (state.trend && title.toLowerCase().includes(state.trend.toLowerCase())) ctr += 0.05;
+  if (state.upgrades.find(u => u.id === 'monitor').owned) ctr *= 1.1;
+  ctr = Math.min(ctr, 0.45);
+
+  const baseViews = state.channel.subs * randFloat(0.4, 0.9) + state.channel.views * 0.01;
+  let mult = 1;
+  if (state.upgrades.find(u => u.id === 'mic').owned) mult *= 1.1;
+  if (state.upgrades.find(u => u.id === 'capture').owned) mult *= 1.15;
+  if (state.upgrades.find(u => u.id === 'pc').owned) mult *= 1.25;
+  const views = Math.floor(baseViews * (ctr / 0.08) * mult * randFloat(0.8, 1.2));
+  const likes = Math.floor(views * randFloat(0.05, 0.12));
+  const newSubs = Math.floor(views * randFloat(0.01, 0.03));
+  let incomeMult = 1;
+  if (state.upgrades.find(u => u.id === 'editor').owned) incomeMult *= 1.2;
+  if (state.upgrades.find(u => u.id === 'author').owned) incomeMult *= 1.3;
+  const income = Math.floor(views * 0.01 * incomeMult * randFloat(0.8, 1.3));
+
+  const vid = {
+    id: 'v' + Date.now() + Math.random().toString(36).slice(2,6),
+    title, format, views, likes, newSubs, income,
+    dur: format === 'short' ? '0:45' : (format === 'live' ? 'LIVE' : rand(3,15) + ':' + String(rand(0,59)).padStart(2,'0')),
+    date: Date.now(), dateStr: 'только что',
+    thumbIcon, thumbBg: `linear-gradient(135deg, hsl(${rand(0,360)},70%,30%), hsl(${rand(0,360)},70%,20%))`,
+    isLive: format === 'live', ctr,
+    comments: Array.from({length: rand(1,4)}, () => ({ user: pick(['GamerX','ProKiller','NoobMaster','FortniteFan','L33T','SniperPro']), text: pick(state.commentsPool), replies: [] }))
+  };
+
+  if (format === 'video') state.videos.unshift(vid);
+  else if (format === 'short') state.shorts.unshift(vid);
+  else state.lives.unshift(vid);
+
+  state.channel.views += views;
+  state.channel.totalViews += views;
+  state.channel.likes += likes;
+  state.channel.subs += newSubs;
+  state.channel.vbucks += income;
+  updateVBucks();
+  $('modalBg').classList.remove('show');
+  toast(`✅ Опубликовано! +${fmt(views)} просмотров, +${fmt(newSubs)} подписчиков, +${income}💎`);
+  renderYT();
+  if (currentView === 'live' && format === 'live') renderYT();
+}
+
+/* ================= WATCH PAGE ================= */
+let currentWatchId = null;
+function openWatch(id) {
+  const all = [...state.videos, ...state.shorts, ...state.lives];
+  const v = all.find(x => x.id === id);
+  if (!v) return;
+  currentWatchId = id;
+  const main = $('ytMain');
+  main.innerHTML = `
+    <div class="watch">
+      <div class="player" style="background:${v.thumbBg}">
+        ${v.thumbIcon}
+        <div class="ctrl"><span style="color:#fff;font-size:14px">▶ ${v.dur}</span></div>
+      </div>
+      <h2>${v.title}</h2>
+      <div class="stats">
+        <span>👁 ${fmt(v.views)} просмотров</span>
+        <button class="wbtn" id="likeBtn">👍 ${fmt(v.likes)}</button>
+        <button class="wbtn" id="promoteBtn">🚀 Продвинуть за 100💎</button>
+        <button class="wbtn" id="backBtn">← Назад</button>
+      </div>
+      <p style="color:#aaa;font-size:13px;margin:12px 0;line-height:1.5">Описание: Эпичный геймплей Fortnite! Скин: ${v.thumbIcon} ${v.format === 'short' ? 'Shorts' : v.format === 'live' ? 'Прямой эфир' : 'Видео'}. Не забудьте подписаться!</p>
+      <h3 style="font-size:16px;margin:16px 0 8px">💬 Комментарии (${v.comments.length})</h3>
+      <div id="commentsList"></div>
+      <div class="reply-box"><input id="newComment" placeholder="Написать комментарий от имени автора..."><button id="sendComment">➤</button></div>
+    </div>`;
+  renderComments(v);
+  $('likeBtn').addEventListener('click', () => {
+    if ($('likeBtn').classList.contains('liked')) return;
+    $('likeBtn').classList.add('liked');
+    v.likes += rand(10, 100);
+    $('likeBtn').textContent = '👍 ' + fmt(v.likes);
+    toast('❤️ Лайк поставлен!');
+  });
+  $('promoteBtn').addEventListener('click', () => {
+    if (state.channel.vbucks < 100) { toast('💎 Недостаточно V-Bucks'); return; }
+    state.channel.vbucks -= 100;
+    const bonus = rand(500, 3000);
+    v.views += bonus;
+    state.channel.views += bonus;
+    updateVBucks();
+    toast(`🚀 Ролик продвинут! +${fmt(bonus)} просмотров`);
+    $('likeBtn').previousElementSibling.textContent = '👁 ' + fmt(v.views) + ' просмотров';
+  });
+  $('backBtn').addEventListener('click', () => { currentWatchId = null; renderYT(); });
+  $('sendComment').addEventListener('click', () => {
+    const txt = $('newComment').value.trim();
+    if (!txt) return;
+    v.comments.unshift({ user: state.channel.name, text: txt, replies: [], isAuthor: true });
+    $('newComment').value = '';
+    renderComments(v);
+  });
+}
+function renderComments(v) {
+  const list = $('commentsList');
+  if (!list) return;
+  list.innerHTML = v.comments.map((c, i) => `
+    <div class="comment">
+      <div class="c-av">${c.isAuthor ? state.channel.avatar : '👤'}</div>
+      <div class="c-body">
+        <div class="name">${c.user} ${c.isAuthor ? '✔' : ''}</div>
+        <div class="text">${c.text}</div>
+        ${c.replies.map(r => `<div class="c-reply">↪ ${r}</div>`).join('')}
+        <div class="reply-box"><input placeholder="Ответить..." data-ci="${i}"><button data-ci="${i}">➤</button></div>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.reply-box button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = btn.previousElementSibling;
+      const txt = inp.value.trim();
+      if (!txt) return;
+      v.comments[+btn.dataset.ci].replies.push(state.channel.name + ': ' + txt);
+      renderComments(v);
+    });
+  });
+}
+
+/* ================= LIVE ================= */
+let liveInterval = null;
+function renderLiveSection() {
+  return `
+    <div class="live-box">
+      <h3>🔴 Прямые трансляции</h3>
+      <p style="color:#aaa;font-size:13px;margin:8px 0">Запустите стрим и общайтесь с чатом! Случайные донаты и события.</p>
+      <div class="live-chat" id="liveChat"><div style="color:#666">Чат пуст. Запустите стрим...</div></div>
+      <div class="live-actions">
+        <button id="startLive">🔴 Начать стрим</button>
+        <button id="stopLive" style="background:#333;display:none">⏹ Остановить</button>
+        <button id="clutchBtn" style="display:none">🎯 Затащить клатч 1v3</button>
+        <button id="chatBtn" style="display:none">💬 Пообщаться с чатом</button>
+      </div>
+    </div>`;
+}
+function bindLiveSection() {
+  $('startLive').addEventListener('click', () => {
+    if (state.live) return;
+    state.live = { viewers: rand(50, 300), donations: 0, start: Date.now() };
+    $('startLive').style.display = 'none';
+    $('stopLive').style.display = 'inline-block';
+    $('clutchBtn').style.display = 'inline-block';
+    $('chatBtn').style.display = 'inline-block';
+    $('liveChat').innerHTML = '<div class="chat-msg"><span class="u">Система:</span> <span style="color:#0f0">Стрим запущен!</span></div>';
+    liveInterval = setInterval(liveTick, 2500);
+    toast('🔴 Стрим запущен!');
+  });
+  $('stopLive').addEventListener('click', stopLiveStream);
+  $('clutchBtn').addEventListener('click', () => {
+    if (!state.live) return;
+    const bonus = rand(100, 600);
+    addChat(`<span class="u">Система:</span> <span style="color:#fbbf24">🎯 Клатч 1v3 затащен! +${bonus} зрителей</span>`);
+    state.live.viewers += bonus;
+    state.channel.views += bonus;
+    const don = rand(10, 80);
+    state.channel.vbucks += don;
+    updateVBucks();
+    addChat(`<span class="d">💰 Донат:</span> <span style="color:#fbbf24">+${don} V-Bucks за клатч!</span>`);
+  });
+  $('chatBtn').addEventListener('click', () => {
+    if (!state.live) return;
+    addChat(`<span class="u">${state.channel.name}:</span> <span style="color:#fff">Всем привет! Спасибо, что смотрите!</span>`);
+    const don = rand(5, 50);
+    state.channel.vbucks += don;
+    updateVBucks();
+    addChat(`<span class="d">💰 Донат:</span> <span style="color:#fbbf24">+${don} V-Bucks</span>`);
+  });
+}
+function liveTick() {
+  if (!state.live) return;
+  const viewers = rand(1, 8);
+  state.live.viewers += viewers;
+  const names = ['GamerX','ProKiller','NoobMaster','FortniteFan','L33T','SniperPro','ClixFan','BuilderPro','StormChaser'];
+  addChat(`<span class="u">${pick(names)}:</span> <span style="color:#ccc">${pick(state.commentsPool)}</span>`);
+  if (Math.random() < 0.3) {
+    const don = rand(5, 100);
+    state.channel.vbucks += don;
+    updateVBucks();
+    addChat(`<span class="d">💰 Донат от ${pick(names)}:</span> <span style="color:#fbbf24">+${don} V-Bucks</span>`);
+  }
+  state.channel.views += rand(20, 100);
+}
+function addChat(html) {
+  const chat = $('liveChat');
+  if (!chat) return;
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = html;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+function stopLiveStream() {
+  if (!state.live) return;
+  clearInterval(liveInterval);
+  state.live = null;
+  $('liveChat').innerHTML += '<div class="chat-msg"><span class="u">Система:</span> <span style="color:#f00">Стрим завершён!</span></div>';
+  $('startLive').style.display = 'inline-block';
+  $('stopLive').style.display = 'none';
+  $('clutchBtn').style.display = 'none';
+  $('chatBtn').style.display = 'none';
+  toast('⏹ Стрим завершён');
+}
+
+/* ================= COLLAB ================= */
+function renderCollabSection() {
+  const collabs = [
+    { id: 'mrsavage', name: 'MrSavage', icon: '🦁', subs: 850000, cost: 500 },
+    { id: 'clix', name: 'Clix', icon: '⚡', subs: 720000, cost: 700 },
+    { id: 'rubius', name: 'Rubius', icon: '🐐', subs: 540000, cost: 600 },
+    { id: 'ninja', name: 'Ninja', icon: '🥷', subs: 610000, cost: 900 }
+  ];
+  return `<h3 style="margin-bottom:12px">🤝 Коллаборации (1v1)</h3><div class="collab-grid">${collabs.map(c => `
+    <div class="collab-card">
+      <div class="cicon">${c.icon}</div>
+      <h4>${c.name}</h4>
+      <div class="csub">${fmt(c.subs)} подписчиков</div>
+      <div style="font-size:13px;color:#fbbf24;margin-bottom:10px">Стоимость: ${c.cost}💎</div>
+      <button data-collab="${c.id}" data-cost="${c.cost}" ${state.channel.subs < 5000 ? 'disabled' : ''}>${state.channel.subs < 5000 ? 'Нужно 5K сабов' : 'Вызвать на 1v1'}</button>
+    </div>`).join('')}</div>`;
+}
+function bindCollab() {
+  document.querySelectorAll('[data-collab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cost = +btn.dataset.cost;
+      if (state.channel.vbucks < cost) { toast('💎 Недостаточно V-Bucks'); return; }
+      state.channel.vbucks -= cost;
+      updateVBucks();
+      const win = Math.random() < 0.6;
+      const bonusSubs = rand(2000, 8000);
+      const bonusViews = rand(10000, 40000);
+      if (win) {
+        state.channel.subs += bonusSubs;
+        state.channel.views += bonusViews;
+        toast(`🏆 Победа в 1v1! +${fmt(bonusSubs)} подписчиков, +${fmt(bonusViews)} просмотров`);
+      } else {
+        toast('😤 Поражение в 1v1... но контент вышел! +' + fmt(Math.floor(bonusSubs/3)) + ' подписчиков');
+        state.channel.subs += Math.floor(bonusSubs/3);
+      }
+      renderYT();
+    });
+  });
+}
+
+/* ================= SPONSOR ================= */
+function renderSponsorSection() {
+  const sponsors = [
+    { name: 'Epic Games', icon: '🎮', minSubs: 5000, reward: 800 },
+    { name: 'GFuel', icon: '🥤', minSubs: 10000, reward: 1200 },
+    { name: 'Secretlab', icon: '💺', minSubs: 25000, reward: 2000 },
+    { name: 'Logitech G', icon: '🖱️', minSubs: 50000, reward: 3500 }
+  ];
+  return `<h3 style="margin-bottom:12px">💼 Спонсорские контракты</h3><div class="collab-grid">${sponsors.map(s => `
+    <div class="collab-card">
+      <div class="cicon">${s.icon}</div>
+      <h4>${s.name}</h4>
+      <div class="csub">Требуется: ${fmt(s.minSubs)} подписчиков</div>
+      <div style="font-size:13px;color:#fbbf24;margin-bottom:10px">Награда: ${s.reward}💎</div>
+      <button data-sponsor="${s.name}" data-reward="${s.reward}" data-minsubs="${s.minSubs}" ${state.channel.subs < s.minSubs ? 'disabled' : ''}>${state.channel.subs < s.minSubs ? 'Мало подписчиков' : 'Подписать контракт'}</button>
+    </div>`).join('')}</div>`;
+}
+function bindSponsor() {
+  document.querySelectorAll('[data-sponsor]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const reward = +btn.dataset.reward;
+      state.channel.vbucks += reward;
+      updateVBucks();
+      toast(`💼 Контракт с ${btn.dataset.sponsor} подписан! +${reward} V-Bucks`);
+      renderYT();
+    });
+  });
+}
+
+/* ================= TRENDING ================= */
+function renderTrendingSection() {
+  return `<h3 style="margin-bottom:12px">🔥 В тренде (Топ-10)</h3><div class="leaderboard" id="leaderboard"></div>`;
+}
+function updateLeaderboard() {
+  const lb = state.leaderboard;
+  lb[4].subs = state.channel.subs;
+  lb[4].name = state.channel.name;
+  lb.sort((a,b) => b.subs - a.subs);
+  const el = $('leaderboard');
+  if (!el) return;
+  el.innerHTML = lb.map((u, i) => `
+    <div class="lb-row ${u.name === state.channel.name ? 'me' : ''}">
+      <div class="lb-rank ${i < 3 ? 'top' : ''}">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1)}</div>
+      <div class="lb-name">${u.name}</div>
+      <div class="lb-subs">${fmt(u.subs)} подписчиков</div>
+    </div>`).join('');
+}
+
+/* ================= STUDIO ================= */
+function renderStudio() {
+  const ch = state.channel;
+  const totalVids = state.videos.length + state.shorts.length + state.lives.length;
+  $('studioMain').innerHTML = `
+    <h2 style="margin-bottom:16px">📊 Аналитика канала</h2>
+    <div class="kpi-row">
+      <div class="kpi"><div class="v">${fmt(ch.subs)}</div><div class="l">Подписчики</div></div>
+      <div class="kpi"><div class="v">${fmt(ch.views)}</div><div class="l">Просмотры</div></div>
+      <div class="kpi"><div class="v">${fmt(ch.likes)}</div><div class="l">Лайки</div></div>
+      <div class="kpi"><div class="v">${totalVids}</div><div class="l">Всего видео</div></div>
+      <div class="kpi"><div class="v">${fmt(ch.vbucks)}💎</div><div class="l">V-Bucks</div></div>
+    </div>
+    <div class="canvas-wrap"><canvas id="growthChart" width="900" height="280" style="width:100%;max-width:900px"></canvas></div>
+    <h3 style="margin:24px 0 12px">📹 Последние видео</h3>
+    <div class="grid">${[...state.videos, ...state.shorts].slice(0,6).map(videoCard).join('') || '<p style="color:#666">Нет видео</p>'}</div>`;
+  drawChart();
+  $('studioMain').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => { openWatch(c.dataset.id); document.querySelector('.tab[data-site="yt"]').click(); }));
+}
+function drawChart() {
+  const c = $('growthChart'); if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = 30 + i * (h-60)/4; ctx.beginPath(); ctx.moveTo(50,y); ctx.lineTo(w-20,y); ctx.stroke(); }
+  const vids = [...state.videos, ...state.shorts].slice(0, 12).reverse();
+  const pts = vids.length ? vids.map((v,i) => v.views) : [0];
+  const max = Math.max(...pts, 100);
+  ctx.strokeStyle = '#3ea6ff'; ctx.lineWidth = 2.5; ctx.beginPath();
+  pts.forEach((p,i) => {
+    const x = 50 + (pts.length === 1 ? 0 : i * (w-90)/(pts.length-1));
+    const y = h - 30 - (p / max) * (h-60);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(62,166,255,0.15)';
+  ctx.lineTo(w-20, h-30); ctx.lineTo(50, h-30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3ea6ff';
+  pts.forEach((p,i) => {
+    const x = 50 + (pts.length === 1 ? 0 : i * (w-90)/(pts.length-1));
+    const y = h - 30 - (p / max) * (h-60);
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle = '#666'; ctx.font = '11px sans-serif';
+  ctx.fillText('Просмотры по видео', 55, 18);
+}
+
+/* ================= AMAZON ================= */
+function renderAmazon() {
+  $('amazonMain').innerHTML = `
+    <h2>🛒 Апгрейды для стримера</h2>
+    <div class="prod-grid">${state.upgrades.map(u => `
+      <div class="prod">
+        <div class="picon">${u.icon}</div>
+        <div class="prime">prime</div>
+        <h4>${u.name}</h4>
+        <div class="stars">★★★★★ <span style="color:#666">(4.8)</span></div>
+        <div style="font-size:12px;color:#565959;margin:4px 0">${u.desc}</div>
+        <div class="price">${u.price} 💎</div>
+        <button data-upgrade="${u.id}" class="${u.owned ? 'owned' : ''}">${u.owned ? '✓ Куплено' : 'Купить сейчас'}</button>
+      </div>`).join('')}</div>`;
+  document.querySelectorAll('[data-upgrade]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const u = state.upgrades.find(x => x.id === btn.dataset.upgrade);
+      if (!u || u.owned) return;
+      if (state.channel.vbucks < u.price) { toast('💎 Недостаточно V-Bucks'); return; }
+      state.channel.vbucks -= u.price;
+      u.owned = true;
+      updateVBucks();
+      toast(`✅ Куплено: ${u.name}! ${u.desc}`);
+      renderAmazon();
+    });
+  });
+}
+
+/* ================= LOCKER ================= */
+function renderLocker() {
+  $('lockerMain').innerHTML = `
+    <h2 style="margin-bottom:14px">🎮 Магазин скинов Fortnite</h2>
+    <div class="locker-grid">${state.skins.map(s => `
+      <div class="skin-card">
+        <div class="sicon">${s.icon}</div>
+        <h4>${s.name}</h4>
+        <div class="desc">${s.desc}</div>
+        <div class="ctr">CTR ×${s.ctr}</div>
+        <div style="font-size:15px;font-weight:700;color:#fbbf24;margin-bottom:10px">${s.price} 💎</div>
+        <button data-skin="${s.id}" class="${s.owned ? 'owned' : ''}">${s.owned ? '✓ В шкафчике' : 'Купить'}</button>
+      </div>`).join('')}</div>`;
+  document.querySelectorAll('[data-skin]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = state.skins.find(x => x.id === btn.dataset.skin);
+      if (!s || s.owned) return;
+      if (state.channel.vbucks < s.price) { toast('💎 Недостаточно V-Bucks'); return; }
+      state.channel.vbucks -= s.price;
+      s.owned = true;
+      updateVBucks();
+      toast(`✅ Куплено: ${s.name}! CTR ×${s.ctr}`);
+      renderLocker();
+    });
+  });
+}
+
+/* ================= SLEEP ================= */
+$('btnSleep').addEventListener('click', () => {
+  state.channel.energy = Math.min(100, state.channel.energy + 50);
+  toast('😴 +50 энергии! Теперь: ' + state.channel.energy + '⚡');
+});
+
+/* ================= TREND ================= */
+function newTrend() {
+  const trends = ['Клатч 1v3', 'Изи победа', 'Новый сезон', 'Секретный скин', 'Турнир FNCS', 'Стройка 90с', 'Рекорд урона', 'Зомби-мод'];
+  state.trend = pick(trends);
+  setTimeout(newTrend, 60000);
+}
+
+/* ================= INIT ================= */
+function init() {
+  state.trend = 'Клатч 1v3';
+  setTimeout(newTrend, 60000);
+  // стартовое видео
+  const first = {
+    id: 'start1', title: 'МОЙ ПЕРВЫЙ РОЛИК ПО FORTNITE! 🔥😱',
+    format: 'video', views: 15400, likes: 890, newSubs: 420, income: 150,
+    dur: '8:24', date: Date.now() - 86400000, dateStr: '1 день назад',
+    thumbIcon: '🔥', thumbBg: 'linear-gradient(135deg,#1b2838,#3a1c71)',
+    isLive: false, ctr: 0.12,
+    comments: [
+      { user: 'GamerX', text: 'Крутой ролик! 🔥', replies: [] },
+      { user: 'ProKiller', text: 'Подписка!', replies: [] }
+    ]
+  };
+  state.videos.push(first);
+  state.channel.views += first.views;
+  state.channel.subs += first.newSubs;
+  state.channel.vbucks += first.income;
+  updateVBucks();
+  updateAvatar();
+  renderYT();
+
+  // модалка смены имени/аватарки
+  $('avatarBtn').addEventListener('click', () => {
+    const modal = $('modalContent');
+    modal.innerHTML = `
+      <h3>⚙️ Настройки канала</h3>
+      <label>Название канала</label>
+      <input id="setName" value="${state.channel.name}" maxlength="30">
+      <label>Эмодзи-аватарка</label>
+      <input id="setAvatar" value="${state.channel.avatar}" maxlength="4">
+      <button class="mbtn" id="saveSettings">Сохранить</button>
+      <button class="mbtn sec" id="closeSettings">Отмена</button>`;
+    $('modalBg').classList.add('show');
+    $('closeSettings').addEventListener('click', () => $('modalBg').classList.remove('show'));
+    $('saveSettings').addEventListener('click', () => {
+      state.channel.name = $('setName').value.trim() || state.channel.name;
+      state.channel.avatar = $('setAvatar').value.trim() || state.channel.avatar;
+      updateAvatar();
+      $('modalBg').classList.remove('show');
+      toast('✅ Настройки сохранены');
+      renderYT();
+    });
+  });
+}
+init();
+</script>
+</body>
+</html>
